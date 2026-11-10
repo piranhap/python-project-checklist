@@ -23,6 +23,7 @@ repos:
     rev: 0.5.18
     hooks:
       - id: uv-lock   # fails if uv.lock drifts from pyproject.toml
+        args: [--check]
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.23.1

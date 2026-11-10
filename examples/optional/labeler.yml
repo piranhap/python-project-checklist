@@ -1,0 +1,13 @@
+# Optional: copy to .github/labeler.yml and create these labels in GitHub first.
+python:
+  - changed-files:
+      - any-glob-to-any-file: ["src/**/*.py", "tests/**/*.py"]
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["**/*.md", "docs/**"]
+ci:
+  - changed-files:
+      - any-glob-to-any-file: [".github/**"]
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ["pyproject.toml", "uv.lock"]

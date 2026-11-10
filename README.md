@@ -2,6 +2,18 @@
 
 > Steps to check when starting a Python project.
 
+Use this as a menu, adapted to what you are building:
+
+- **Baseline:** version control, a declared Python version, dependencies, a useful
+  README, tests, formatting, and CI for shared projects.
+- **Recommended:** type checking, pre-commit hooks, standard development commands,
+  dependency updates, and contribution instructions.
+- **Situational:** publishing and release automation for packages; structured
+  logging and deployment checks for services; PR automation for busier repositories.
+
+A script does not need every service or publishing tool listed here. Sections
+below identify optional additions; choose them when they solve a concrete need.
+
 A refresh of [codingjerk/python-project-checklist](https://github.com/codingjerk/python-project-checklist),
 whose category structure still holds up but whose tool picks predate the uv era
 (last commit January 2024).
@@ -9,6 +21,7 @@ whose category structure still holds up but whose tool picks predate the uv era
 - [ ] Use [version control](#version-control)
 - [ ] Setup [project layout & Python version](#project-layout--python-version)
 - [ ] Setup [dependency management](#dependency-management)
+- [ ] Standardize [development commands & tools](#development-commands--tools)
 - [ ] Add [documentation](#documentation)
 - [ ] Add [license](#license)
 - [ ] Add [tests](#tests)
@@ -68,6 +81,29 @@ my-project/
 *Poetry and PDM still work fine. uv is the current default because it collapses
 pyenv + pip + pip-tools + virtualenv + pipx into one fast binary.*
 
+## Development Commands & Tools
+
+**Recommended:** give contributors one documented interface to routine tasks.
+
+- [ ] Provide `setup`, `check`, `test`, and, for packages, `build` and
+      `release-check` commands using Make, just, or a Python task runner
+- [ ] Have CI call the same commands contributors run locally
+- [ ] Make `check` read-only: report formatting problems without rewriting files
+  - Keep hooks that can apply fixes in a separate `hooks` command; CI should fail
+    when they change files so contributors commit the fixes
+- [ ] Explain prerequisites and show the available commands with `make help`
+- [ ] Commit the dependency lockfile and use `uv sync --locked` in CI so checks
+      fail when dependency declarations and the lockfile disagree
+- [ ] **Optional:** use [mise](https://mise.jdx.dev/) to pin tools outside the
+      Python environment, such as actionlint, shellcheck, and Markdown tooling
+  - Keep Python dependencies in `pyproject.toml` / `uv.lock`; document which tool
+    manages each executable rather than maintaining competing version pins
+  - Prefer explicit versions over `latest`; review tool updates through PRs
+
+The [example Makefile](examples/Makefile) provides a common interface. Make needs
+to be installed separately; on Windows, use WSL or translate these commands to
+a task runner supported by your team.
+
 ## Documentation
 
 - [ ] Add `README.md`
@@ -106,6 +142,9 @@ pyenv + pip + pip-tools + virtualenv + pipx into one fast binary.*
   - [ ] Use **playwright** for UI testing
 - [ ] Add smoke tests that run against a real deploy
 - [ ] Measure coverage with **pytest-cov**; set `fail_under` so it can't silently rot
+  - A minimum coverage gate fails CI locally and remotely; a service such as
+    Codecov adds PR annotations and change comparisons. The service is optional
+    and does not replace the gate or meaningful assertions
 - [ ] Add benchmarks with **pytest-benchmark**
   - [ ] Use **pytest-memray** to catch memory regressions
 - [ ] Consider **pytest-randomly** to surface order-dependent tests
@@ -125,6 +164,10 @@ pyenv + pip + pip-tools + virtualenv + pipx into one fast binary.*
   - [ ] **hadolint** — Dockerfiles
   - [ ] **actionlint** — GitHub Actions workflows
   - [ ] **dotenv-linter** — `.env` files
+- [ ] **Optional:** check Markdown with **markdownlint-cli2**, and format prose
+      and configuration with **Prettier** where useful
+- [ ] Put applicable repository checks behind the same `check` command and run
+      them in CI; adding a config file alone does not enforce a rule
 
 ## Type Checking
 
@@ -179,13 +222,41 @@ pyenv + pip + pip-tools + virtualenv + pipx into one fast binary.*
 - [ ] Test the flow against **TestPyPI** first
 - [ ] Follow **semantic versioning**; automate bumps with commitizen or
       release-please
+  - Choose one release decision mechanism: conventional commits, or PR labels
+    such as `major`, `minor`, `patch`, and `dont-release`
+  - For labels, validate exactly one release label and document what each means;
+    labels should drive automation rather than serve as a second version ledger
 - [ ] Keep a `CHANGELOG.md` ([Keep a Changelog](https://keepachangelog.com/))
 - [ ] Build reproducibly — set `SOURCE_DATE_EPOCH` if you need bit-identical artifacts
+- [ ] Rehearse releases without publishing: build a wheel and sdist with
+      `uv build --no-sources`, validate metadata with `twine check --strict`,
+      inspect their contents, and install each into a clean environment
+  - Test imports outside the checkout; for a CLI, also test its installed entry
+    point with a harmless command such as `--help`
+  - Use [`make release-check`](examples/Makefile) and the accompanying
+    [check script](examples/scripts/check_dist.py) as a starting point
+- [ ] Require successful checks for the exact commit being released, then publish
+      the artifacts that were validated; protect release creation and configure
+      the publishing environment to match your review policy
+- [ ] **Optional for downloadable binaries:** publish checksums and signatures,
+      and document how users verify them
+
+The [publishing example](examples/.github/workflows/publish.yml) runs checks on
+the release commit before building and validating the uploaded distributions.
+Its PyPI environment and Trusted Publisher still require one-time setup.
 
 ## Supply Chain & Security
 
 - [ ] Add `SECURITY.md` describing how to report a vulnerability
 - [ ] Enable **Dependabot** or **Renovate** for dependency updates
+  - Cover both Python dependencies and GitHub Actions; for uv projects use
+    Dependabot's `uv` ecosystem so it updates `uv.lock`
+  - Start with weekly updates, a bounded number of open PRs, and grouped
+    non-breaking updates; keep major upgrades separate for deliberate review
+  - Keep CI and release checks enabled on update PRs; grouping is not a reason
+    to bypass tests or automatically merge breaking changes
+  - See the [example Dependabot configuration](examples/.github/dependabot.yml)
+    and [uv integration guide](https://docs.astral.sh/uv/guides/integration/dependabot/)
 - [ ] Run **pip-audit** (or `uv pip audit`) in CI against known CVEs
 - [ ] Enable GitHub **secret scanning** and **push protection**
 - [ ] Run **gitleaks** or **trufflehog** as a pre-commit hook
@@ -200,6 +271,11 @@ pyenv + pip + pip-tools + virtualenv + pipx into one fast binary.*
 - [ ] Add a "Contributing" section to `README.md` that links to it
 - [ ] Add `CODE_OF_CONDUCT.md` ([Contributor Covenant](https://www.contributor-covenant.org/))
 - [ ] Add issue and PR templates under `.github/`
+- [ ] **Optional for growing projects:** automatically label PRs by changed paths
+      (`documentation`, `ci`, `python`) with **actions/labeler**
+  - Create the labels first and keep path rules aligned with the project layout
+  - See [label rules](examples/optional/labeler.yml) and the
+    [workflow](examples/optional/pr-labels.yml); install these only if useful
 - [ ] Make setup a single command: `uv sync && pre-commit install`
 
 ## Agent-Readable Docs
@@ -225,6 +301,18 @@ The [`examples/`](./examples) directory has working starting points:
 | [`.editorconfig`](./examples/.editorconfig) | Editor defaults |
 | [`.github/workflows/ci.yml`](./examples/.github/workflows/ci.yml) | Lint, typecheck, matrix test |
 | [`.github/workflows/publish.yml`](./examples/.github/workflows/publish.yml) | Trusted Publishing release to PyPI |
+| [`Makefile`](./examples/Makefile) | Shared setup, checks, tests, build, and release rehearsal |
+| [`scripts/check_dist.py`](./examples/scripts/check_dist.py) | Build, inspect, validate, and smoke-test wheel and sdist |
+| [`.github/dependabot.yml`](./examples/.github/dependabot.yml) | Weekly uv and GitHub Actions updates |
+| [`.github/pull_request_template.md`](./examples/.github/pull_request_template.md) | Concise change and validation prompts |
+| [`optional/`](./examples/optional/) | Opt-in PR path labeling |
+
+These are templates for a target project, not this documentation repository's
+own CI. Replace package names and metadata, provide source code, tests, README,
+and LICENSE, and commit `uv.lock` before enabling the workflows. The Makefile
+and workflows assume the files live at the target repository root. The release
+script's default import is `my_project`; customize it for your package. Review
+the supported Python matrix and action/tool pins as part of adoption.
 
 ## Quick Start
 
