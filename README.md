@@ -90,6 +90,9 @@ Learn more: [GitHub flow](https://docs.github.com/en/get-started/using-github/gi
 (this exact workflow, explained), [Contributing to a project with forks](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project),
 and the interactive [Learn Git Branching](https://learngitbranching.js.org/) game.
 
+Want to contribute to *this* checklist? [CONTRIBUTING.md](CONTRIBUTING.md) has
+the fork-based version of this workflow, step by step.
+
 > **Just want to *use* the checklist for your own project?** You don't need to
 > clone this repo at all — follow the [Quick Start](#quick-start) to create a new
 > project, then copy the files you want from [`examples/`](./examples) (see
@@ -793,3 +796,15 @@ Then make your first commit: `git add . && git commit -m "chore: initial project
 - [Hypermodern Python](https://cjolowicz.github.io/posts/hypermodern-python-01-setup/)
   — a longer walkthrough of a fully tooled project (some tool picks are dated,
   but the reasoning holds up)
+
+## Contributing to This Checklist
+
+Found a typo, a broken link, or advice that's out of date? Contributions are
+very welcome, including from first-timers. [CONTRIBUTING.md](CONTRIBUTING.md)
+explains step by step how to suggest a change, even straight from your browser
+without installing anything.
+
+## License
+
+[MIT](LICENSE). Copy, adapt, and reuse the checklist and starter files freely
+in your own projects.
